@@ -142,7 +142,7 @@ function Context() {
   const blocks: [number, number, number, number, number][] = [
     // x, z, width, depth, height  (metres)
     [-64, 8, 14, 12, 15], [-60, -26, 16, 12, 21], // west blocks set back, east side open: window views
-    [8, -44, 22, 12, 18], [-10, 58, 18, 12, 12], [30, 60, 16, 12, 15], [-52, 44, 14, 14, 9],
+    [8, -44, 22, 12, 18], [-10, 58, 18, 12, 12], [-30, 80, 16, 12, 15], [-52, 44, 14, 14, 9],
     [76, 44, 16, 14, 18], [-70, -36, 18, 16, 27], [34, -60, 14, 14, 30], [-40, -60, 20, 12, 12],
   ]
   return (
@@ -164,12 +164,12 @@ function Site() {
   const M = getMaterials()
   return (
     <group>
-      <Plane at={[8, -0.02, 6]} size={[260, 260]} m="grass" />
+      <Plane at={[8, -0.02, 6]} size={[900, 900]} m="grass" />
       {/* paved forecourt */}
       <Plane at={[8.5, -0.005, 9]} size={[26, 22]} m="paving" />
       {/* street */}
-      <Plane at={[8, -0.01, 28]} size={[260, 9]} m="asphalt" />
-      <Plane at={[8, -0.008, 22.6]} size={[260, 2.4]} m="paving" />
+      <Plane at={[8, -0.01, 28]} size={[900, 9]} m="asphalt" />
+      <Plane at={[8, -0.008, 22.6]} size={[900, 2.4]} m="paving" />
       <Context />
       {/* planters / hedges */}
       {[

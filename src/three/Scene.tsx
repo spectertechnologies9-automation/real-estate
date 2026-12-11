@@ -10,17 +10,17 @@ import { Building } from './Building'
 import { Furniture, Details } from './Furniture'
 import { BakedInterior } from './BakedInterior'
 import { exposureEffect } from './ExposureEffect'
-import { sample, kfProgress } from './cameraPath'
+import { sample, kfProgress, IDX, flashProgress } from './cameraPath'
 import { tour, type Tier } from '../state'
-import { FLOOR_Y } from '../data/floorplan'
+import { FLOOR_Y, CEILING, STOREY, LEVELS, P, footprint } from '../data/floorplan'
 
 // sun direction measured from the HDRI's brightest pixel (u 0.595, elevation 47.9°)
 const SUN = (() => {
   const phi = (0.5950927734375 - 0.5) * Math.PI * 2
   const el = THREE.MathUtils.degToRad(47.856)
-  return new THREE.Vector3(Math.cos(phi) * Math.cos(el), Math.sin(el), Math.sin(phi) * Math.cos(el)).multiplyScalar(36)
+  return new THREE.Vector3(Math.cos(phi) * Math.cos(el), Math.sin(el), Math.sin(phi) * Math.cos(el)).multiplyScalar(110)
 })()
-const TARGET = new THREE.Vector3(8.5, FLOOR_Y, 4)
+const TARGET = new THREE.Vector3(8.5, (LEVELS * STOREY) / 2, 4)
 
 function CameraRig() {
   const { camera, size } = useThree()
@@ -33,7 +33,7 @@ function CameraRig() {
     const prevDoor = tour.doorOpen
     // critically-damped follow of the scroll target: fast scrolls glide instead of jump
     // the camera waits on the gallery until the interior has streamed in
-    const goal = tour.interiorReady ? tour.target : Math.min(tour.target, kfProgress[4])
+    const goal = tour.interiorReady ? tour.target : Math.min(tour.target, kfProgress[IDX.facade])
     tour.current = THREE.MathUtils.damp(tour.current, goal, 4.2, dt)
     if (Math.abs(tour.current - goal) < 2e-5) tour.current = goal
     const { hfov, room } = sample(tour.current, pos, look)
@@ -58,16 +58,13 @@ function CameraRig() {
       cam.updateProjectionMatrix()
     }
 
-    // front door opens as the camera walks up the gallery
-    const a = kfProgress[4]
-    const b = kfProgress[5]
-    const d = THREE.MathUtils.clamp((tour.current - a) / (b - a), 0, 1)
-    tour.doorOpen = d * d * (3 - 2 * d)
+    // the visitor now enters from above (dollhouse → ceiling), so the front door stays shut
+    tour.doorOpen = 0
 
     // photographic auto-exposure: open up ~1 stop as the camera crosses the threshold,
     // the way an interior photographer exposes for the room, not the sky
-    const e0 = kfProgress[5]
-    const e1 = kfProgress[7]
+    const e0 = kfProgress[IDX.descend]
+    const e1 = kfProgress[IDX.foyer]
     const k = THREE.MathUtils.clamp((tour.current - e0) / (e1 - e0), 0, 1)
     const inside = k * k * (3 - 2 * k)
     exposureEffect.exposure = 1 + inside * (tour.bake === 'ready' ? 0.4 : 0.95)
@@ -88,13 +85,12 @@ function CameraRig() {
  */
 function InteriorWarmup() {
   const { gl, scene, camera, invalidate } = useThree()
-  const { active, progress } = useProgress()
   const done = useRef(false)
   useEffect(() => {
-    tour.loadProgress = progress
-  }, [progress])
-  useEffect(() => {
     const id = setInterval(() => {
+      // read the loading store directly (subscribing re-renders during other components' renders)
+      const { active, progress } = useProgress.getState()
+      tour.loadProgress = progress
       if (done.current || active || progress < 100) return
       if (tour.bake === 'unknown' || tour.bake === 'loading') return
       done.current = true
@@ -109,8 +105,109 @@ function InteriorWarmup() {
       invalidate()
     }, 250)
     return () => clearInterval(id)
-  }, [active, progress, gl, scene, camera, invalidate])
+  }, [gl, scene, camera, invalidate])
   return null
+}
+
+/**
+ * Story phases. exterior: the tower in its setting. dollhouse (after the white cut):
+ * only the residence, ceiling removed, on a studio-white ground. interior: once the
+ * camera has dropped below the ceiling, everything returns for the walkthrough.
+ */
+function PhaseController() {
+  const { scene, gl, invalidate } = useThree()
+  const phase = useRef<'exterior' | 'dollhouse' | 'interior'>('exterior')
+  const saved = useRef<{ bg: THREE.Scene['background']; fog: THREE.Scene['fog'] } | null>(null)
+  const studio = useMemo(() => new THREE.Color('#ecebe7'), [])
+  useFrame(({ camera }) => {
+    const p = tour.current
+    const next = p < flashProgress ? 'exterior' : camera.position.y > FLOOR_Y + CEILING - 0.15 ? 'dollhouse' : 'interior'
+    if (next === phase.current) return
+    phase.current = next
+    const dolly = next === 'dollhouse'
+    if (dolly && !saved.current) saved.current = { bg: scene.background, fog: scene.fog }
+    scene.traverse((o) => {
+      if (o.name === 'building' || o.name === 'site') o.visible = !dolly
+      const m = o as THREE.Mesh
+      if (!m.isMesh) return
+      if (m.userData.dollhouseOnly) m.visible = dolly
+      // baked ceiling when the bake is in use, otherwise the live-generated one
+      if (m.userData.baked && m.userData.key === 'ceiling') m.visible = !dolly
+      else if (m.name === 'bake__ceiling' && tour.bake !== 'ready') m.visible = !dolly
+    })
+    if (dolly) {
+      scene.background = studio
+      scene.fog = null
+    } else if (saved.current) {
+      scene.background = saved.current.bg
+      scene.fog = saved.current.fog
+    }
+    gl.shadowMap.needsUpdate = true
+    invalidate()
+  })
+  return null
+}
+
+/**
+ * Hero interaction: an invisible box over the tower turns the pointer height into a
+ * floor number; a glowing band one storey tall marks it; click flies to that floor.
+ */
+function FloorPicker() {
+  const band = useRef<THREE.Group>(null)
+  const { invalidate } = useThree()
+  const box = useMemo(() => {
+    const xs = footprint.map(([x]) => P(x, 0)[0])
+    const zs = footprint.map(([, y]) => P(0, y)[1])
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs)
+    return { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, w: x1 - x0 + 0.5, d: z1 - z0 + 4.2 }
+  }, [])
+  const edges = useMemo(() => new THREE.EdgesGeometry(new THREE.BoxGeometry(box.w + 0.1, STOREY * 0.98, box.d + 0.1)), [box])
+  const top = LEVELS * STOREY
+  const levelAt = (y: number) => THREE.MathUtils.clamp(Math.floor(y / STOREY), 1, LEVELS - 1)
+  const show = (lvl: number) => {
+    tour.hoverLevel = lvl
+    if (band.current) {
+      band.current.visible = lvl > 0
+      band.current.position.y = lvl * STOREY + STOREY / 2
+    }
+    document.body.style.cursor = lvl > 0 ? 'pointer' : ''
+    invalidate()
+  }
+  useFrame(() => {
+    if (tour.current > 0.012 && tour.hoverLevel) show(0)
+  })
+  return (
+    <group>
+      <mesh
+        position={[box.cx, top / 2, box.cz]}
+        onPointerMove={(e) => {
+          if (tour.current > 0.012) return
+          e.stopPropagation()
+          const l = levelAt(e.point.y)
+          if (l !== tour.hoverLevel) show(l)
+        }}
+        onPointerOut={() => show(0)}
+        onClick={(e) => {
+          if (tour.current > 0.012) return
+          e.stopPropagation()
+          tour.pickedLevel = levelAt(e.point.y)
+          window.dispatchEvent(new CustomEvent('tour:goto', { detail: kfProgress[IDX.dollhouse] }))
+        }}
+      >
+        <boxGeometry args={[box.w, top, box.d]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+      <group ref={band} visible={false} position={[box.cx, 0, box.cz]}>
+        <mesh>
+          <boxGeometry args={[box.w, STOREY * 0.96, box.d]} />
+          <meshBasicMaterial color="#ffcf8a" transparent opacity={0.22} depthWrite={false} toneMapped={false} />
+        </mesh>
+        <lineSegments geometry={edges}>
+          <lineBasicMaterial color="#ffe2b8" toneMapped={false} />
+        </lineSegments>
+      </group>
+    </group>
+  )
 }
 
 function Sun({ tier }: { tier: Tier }) {
@@ -121,12 +218,13 @@ function Sun({ tier }: { tier: Tier }) {
     l.target.position.copy(TARGET)
     l.target.updateMatrixWorld()
     const c = l.shadow.camera as THREE.OrthographicCamera
-    c.left = -17
-    c.right = 17
-    c.top = 17
-    c.bottom = -17
+    // cover the whole tower; the interior's own light comes from the bake
+    c.left = -44
+    c.right = 44
+    c.top = 44
+    c.bottom = -44
     c.near = 1
-    c.far = 90
+    c.far = 260
     c.updateProjectionMatrix()
     gl.shadowMap.autoUpdate = false
     gl.shadowMap.needsUpdate = true
@@ -156,7 +254,7 @@ function SkyEnvironment() {
 export function Scene({ tier }: { tier: Tier }) {
   return (
     <>
-            <fog attach="fog" args={['#cdd6dc', 70, 240]} />
+      <fog attach="fog" args={['#cdd6dc', 160, 520]} />
       {/* real photographed sky (Poly Haven HDRI, CC0): lights the scene and is visible through every window */}
       <SkyEnvironment />
       <hemisphereLight args={['#e4ecf2', '#d9cfc0', 0.55]} />
@@ -168,6 +266,8 @@ export function Scene({ tier }: { tier: Tier }) {
       <Details />
       <BakedInterior />
       <InteriorWarmup />
+      <PhaseController />
+      <FloorPicker />
       <CameraRig />
 
       {tier !== 'low' ? (

@@ -181,7 +181,7 @@ function build() {
     interiorVoid: std({ color: '#1b1a18', roughness: 1 }),
     warmGlow: std({ color: '#fff3dc', emissive: '#ffdcaa', emissiveIntensity: 1.2 }),
     screen: phys({ color: '#0b0b0c', roughness: 0.1, clearcoat: 1 }),
-    mirror: std({ color: '#c3c1bc', roughness: 0.2, metalness: 1, envMapIntensity: 0.12 }),
+    mirror: phys({ color: '#d7d9d8', roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 0.2 }),
     sheer: std({ color: '#f4ecdf', roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0.45 }),
     ceramic: std({ color: '#d2c3b0', roughness: 0.55 }),
 

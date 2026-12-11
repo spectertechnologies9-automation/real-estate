@@ -1,8 +1,10 @@
 import * as THREE from 'three'
-import { EYE, FLOOR_Y, P } from '../data/floorplan'
+import { EYE, FLOOR_Y, P, STOREY, UNIT_LEVEL } from '../data/floorplan'
+import { tour } from '../state'
 
 /**
- * One continuous camera journey: street → gallery deck → front door → every room.
+ * One continuous camera journey: tower → chosen floor → (white cut) → dollhouse
+ * view of the residence → down through the open ceiling → every room.
  * Interior keyframes are in plan pixels (so the route literally follows the
  * floor plan's door openings); exterior keyframes are in world metres.
  */
@@ -36,19 +38,22 @@ const int = (px: [number, number], lk: [number, number], o: Partial<KF> & { ly?:
   }
 }
 
-const [doorX] = P(430, 500)
+// residence centre (plan) and the floor's mid height, for exterior framing
+const [cx, cz] = P(460, 260)
+const YZ = FLOOR_Y + 1.5
+const [fx, fz] = P(430, 440) // foyer
 
 export const keyframes: KF[] = [
-  // ── Scene 1: establishing exterior ──
-  ext([36, 3.2, 40], [7, 9.5, 3], { room: 'hero', pace: 0.8 }),
-  ext([30, 6.5, 31], [7.5, 10, 4]),
-  ext([20, 9.6, 22], [8, 10.5, 6]),
-  // ── Scene 2: approach the selected residence on its gallery ──
-  ext([11.5, Y + 0.4, 15.5], [doorX, Y, 8.5], { hfov: 60 }),
-  ext([doorX + 0.3, Y, 11.6], [doorX, Y - 0.05, 6], { hfov: 66, room: 'arrival', pace: 0.6 }),
-  ext([doorX, Y, 9.55], [doorX, Y - 0.08, 5], { hfov: 74, pace: 0.9 }),
-  // threshold
-  int([430, 478], [430, 330], { pace: 0.9 }),
+  // ── Scene 1: the tower (hover to pick a floor) ──
+  ext([62, 7, 80], [cx, 30, cz], { room: 'hero', hfov: 58, pace: 0.2 }),
+  // ── Scene 2: fly to the chosen floor on the facade ──
+  ext([34, YZ + 3, 40], [cx, YZ, cz], { hfov: 50, pace: 0.2 }),
+  ext([17, YZ + 0.4, 19], [cx, YZ, cz - 1], { hfov: 46, pace: 0.45 }),
+  // ── Scene 3: (white cut) the residence as a dollhouse model, ceiling off ──
+  ext([cx + 11, FLOOR_Y + 10, cz + 13], [cx, FLOOR_Y, cz], { hfov: 52, room: 'dollhouse', pace: 0.55 }),
+  ext([cx - 10, FLOOR_Y + 10.5, cz + 12], [cx, FLOOR_Y, cz], { hfov: 52, room: 'dollhouse', pace: 0.55 }),
+  // ── descend through the open ceiling into the foyer ──
+  ext([fx, FLOOR_Y + 4.2, fz + 1.2], [fx, FLOOR_Y + 0.6, fz - 2.5], { hfov: 70, pace: 0.7 }),
   // ── Scene 3: interior ──
   int([430, 430], [430, 300], { room: 'foyer', pace: 1.4 }),
   int([432, 360], [520, 300]),
@@ -105,6 +110,12 @@ export const kfProgress = cumulative.map((c) => c / total)
 
 
 
+/** keyframe indices of the story beats */
+export const IDX = { hero: 0, approach: 1, facade: 2, dollhouse: 3, orbit: 4, descend: 5, foyer: 6 }
+/** the white cut happens halfway between the facade close-up and the dollhouse view */
+export const flashProgress = (kfProgress[IDX.facade] + kfProgress[IDX.dollhouse]) / 2
+export const flashHalfWidth = (kfProgress[IDX.dollhouse] - kfProgress[IDX.facade]) * 0.38
+
 export function sample(p: number, outPos: THREE.Vector3, outLook: THREE.Vector3) {
   p = Number.isFinite(p) ? THREE.MathUtils.clamp(p, 0, 1) : 0
   let i = 0
@@ -114,6 +125,14 @@ export function sample(p: number, outPos: THREE.Vector3, outLook: THREE.Vector3)
   const t = (i + u) / (keyframes.length - 1)
   posCurve.getPoint(t, outPos)
   lookCurve.getPoint(t, outLook)
+  // exterior shots aim at the floor the visitor picked (every level shares the plan);
+  // the offset eases in from the hero shot and drops away under the white cut
+  if (p < flashProgress && tour.pickedLevel !== UNIT_LEVEL) {
+    const k = THREE.MathUtils.clamp(p / kfProgress[IDX.approach], 0, 1)
+    const dy = (tour.pickedLevel - UNIT_LEVEL) * STOREY * (k * k * (3 - 2 * k))
+    outPos.y += dy
+    outLook.y += dy
+  }
   const a = keyframes[i]
   const b = keyframes[i + 1]
   // ease FOV with smoothstep for a lens-like transition
@@ -126,8 +145,4 @@ export function sample(p: number, outPos: THREE.Vector3, outLook: THREE.Vector3)
   else if (b.room && u > 0.6) room = b.room
   return { hfov, room, index: i, u }
 }
-
-/** progress at which the camera is right at the front door */
-export const doorProgress = kfProgress[6]
-export const arrivalProgress = kfProgress[4]
 

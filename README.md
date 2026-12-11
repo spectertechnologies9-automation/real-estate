@@ -2,7 +2,9 @@
 
 **Live:** https://spectertechnologies9-automation.github.io/real-estate/
 
-A real-time 3D walkthrough driven by the scroll wheel: street → gallery → front door → every room → specifications.
+A real-time 3D walkthrough driven by the scroll wheel: tower (hover a floor, click to pick it) → zoom to that floor →
+white cut → dollhouse view of the residence with the ceiling lifted → down into every room → specifications.
+Everything is open source / CC0 (Three.js, React Three Fiber, GSAP, Lenis, Blender, Poly Haven).
 Vite + React + React Three Fiber + GSAP ScrollTrigger + Lenis. Lighting is baked in Blender Cycles.
 
 ## Run

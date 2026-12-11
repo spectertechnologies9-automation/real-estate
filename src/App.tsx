@@ -107,9 +107,16 @@ export default function App() {
         setPaused(false)
       },
     })
+    // clicking a floor on the hero tower glides the scroll to the dollhouse beat
+    const goto = (e: Event) => {
+      const p = (e as CustomEvent<number>).detail
+      lenis.scrollTo(st.start + p * (st.end - st.start), { duration: 3.2, easing: (t: number) => 1 - Math.pow(1 - t, 3) })
+    }
+    window.addEventListener('tour:goto', goto)
     if (!ready) lenis.stop()
     else lenis.start()
     return () => {
+      window.removeEventListener('tour:goto', goto)
       st.kill()
       gsap.ticker.remove(tick)
       lenis.destroy()

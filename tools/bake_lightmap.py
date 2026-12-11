@@ -71,7 +71,11 @@ bg.inputs['Strength'].default_value = 0.65
 # ── interior ceiling lights (listing photos are shot with the lights on) ──
 # plan px → three (x, z) → Blender (x, -z); ceiling at FLOOR_Y + CEILING
 M_PER_PX = 0.3048 / 16
-CEIL_Z = 3 * 3.0 + 2.7 - 0.03
+# ceiling height derived from the exported geometry (lowest bake surface = finished floor),
+# so the lights follow the residence to whatever level it sits on
+_floor = min((o.matrix_world @ Vector(c)).z for o in scene.objects if o.type == 'MESH' and o.name.startswith('bake__') for c in o.bound_box)
+CEIL_Z = _floor + 2.7 - 0.03
+print('[bake] floor at', round(_floor, 2), 'ceiling lights at', round(CEIL_Z, 2), flush=True)
 ROOM_LIGHTS = [  # (plan x, plan y, watts) — modest fill where daylight exists, main light where it doesn't
     (430, 420, 10), (360, 282, 12), (300, 440, 6), (366, 368, 3), (660, 370, 10),
     (600, 140, 14), (130, 160, 8), (375, 145, 8), (130, 380, 8), (830, 128, 6),

@@ -74,6 +74,8 @@ function BakedScene({ intensity }: { intensity: number }) {
       }
       if (!variants.has(key)) variants.set(key, bakedVariant(src, lightMap, intensity * BAKE_TO_IRRADIANCE))
       mesh.material = variants.get(key)!
+      mesh.userData.key = key
+      mesh.userData.baked = true
       mesh.receiveShadow = true // live shadows still gate the sun's specular highlight
       mesh.castShadow = true
     })

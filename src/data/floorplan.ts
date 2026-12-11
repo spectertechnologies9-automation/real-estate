@@ -25,9 +25,9 @@ export const P = (x: number, y: number): [number, number] => [
 export const STOREY = 3.0 // floor-to-floor, assumed
 export const CEILING = 2.7 // clear ceiling height, assumed
 export const SLAB = 0.3
-export const UNIT_LEVEL = 3 // apartment sits on level 3 (assumed)
+export const UNIT_LEVEL = 12 // modelled residence; every level shares this plan (demo tower)
 export const FLOOR_Y = UNIT_LEVEL * STOREY
-export const LEVELS = 6 // ground + 5 (assumed)
+export const LEVELS = 20 // ground + 19 residential levels (demo tower)
 export const EYE = 1.6
 
 export const EXT_T = 0.22

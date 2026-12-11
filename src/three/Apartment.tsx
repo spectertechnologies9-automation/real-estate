@@ -286,7 +286,41 @@ export function Apartment() {
       {doors.map((d, i) => <Door key={i} d={d} animated={d.id === 'front'} />)}
       <Stair />
       <Skirting />
+      <WallCaps />
     </group>
+  )
+}
+
+/** crisp white wall tops, shown only in the dollhouse (ceiling-off) view like a cut model */
+function WallCaps() {
+  const geo = useMemo(() => {
+    const parts: THREE.BufferGeometry[] = []
+    for (const w of walls) {
+      if (w.height) continue
+      const A = P(...w.a)
+      const B = P(...w.b)
+      const dx = B[0] - A[0]
+      const dz = B[1] - A[1]
+      const len = Math.hypot(dx, dz) + w.t
+      const g = new THREE.BoxGeometry(len, 0.01, w.t + (w.ext ? 0.045 : 0.004))
+      g.rotateY(-Math.atan2(dz, dx))
+      g.translate((A[0] + B[0]) / 2, FLOOR_Y + CEILING + 0.006, (A[1] + B[1]) / 2)
+      parts.push(g.toNonIndexed())
+    }
+    // closed cupboards get a lid too (no light reaches inside, they'd read as black holes)
+    for (const [x0, y0, x1, y1] of [[243, 58, 285, 147], [243, 147, 285, 232], [348, 408, 395, 500]] as const) {
+      const [ax, az] = P(x0, y0)
+      const [bx, bz] = P(x1, y1)
+      const g = new THREE.BoxGeometry(bx - ax, 0.01, bz - az)
+      g.translate((ax + bx) / 2, FLOOR_Y + CEILING + 0.005, (az + bz) / 2)
+      parts.push(g.toNonIndexed())
+    }
+    return mergeGeometries(parts, false)!
+  }, [])
+  return (
+    <mesh name="live__caps" geometry={geo} visible={false} userData={{ dollhouseOnly: true }}>
+      <meshBasicMaterial color="#f1efea" toneMapped={false} />
+    </mesh>
   )
 }
 

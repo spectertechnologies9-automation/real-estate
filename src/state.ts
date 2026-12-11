@@ -21,6 +21,10 @@ export const tour = {
   interiorReady: false,
   /** 0..100 download progress of the streamed interior */
   loadProgress: 0,
+  /** floor under the pointer on the hero tower (0 = none) */
+  hoverLevel: 0,
+  /** floor the visitor chose (defaults to the modelled residence's level) */
+  pickedLevel: 12,
 }
 
 export type Tier = 'high' | 'medium' | 'low'
