@@ -5,6 +5,7 @@ import { useGLTF } from '@react-three/drei'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { FLOOR_Y, P } from '../data/floorplan'
 import { boxProjectUV, getMaterials, type Materials } from './materials'
+import { useStreamReady } from './streamGate'
 
 type MK = keyof Materials
 const HALF_PI = Math.PI / 2
@@ -54,6 +55,8 @@ type ModelProps = { id: string; at?: [number, number]; y?: number; rot?: number;
 
 /** each scanned model streams in on its own, never blocking the first view */
 export function Model(props: ModelProps) {
+  const ready = useStreamReady()
+  if (!ready) return null
   return (
     <Suspense fallback={null}>
       <ModelInner {...props} />

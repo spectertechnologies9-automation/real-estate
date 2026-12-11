@@ -9,9 +9,12 @@ import { Scene } from './three/Scene'
 import { Overlay } from './ui/Overlay'
 import { Specs } from './ui/Specs'
 import { detectTier, tour } from './state'
-import { textureManager } from './three/materials'
+import { textureManager, getMaterials } from './three/materials'
 
 gsap.registerPlugin(ScrollTrigger)
+
+// kick off the material textures right away so they download alongside the sky
+getMaterials()
 
 // Dev-only: lets automated checks step the scene when the page is not on screen.
 if (import.meta.env.DEV) {

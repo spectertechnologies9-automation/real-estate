@@ -5,6 +5,7 @@ import { useGLTF } from '@react-three/drei'
 import { PngHdrLoader } from './assetLoaders'
 import { getMaterials, type Materials } from './materials'
 import { tour } from '../state'
+import { useStreamReady } from './streamGate'
 import { isBakeTarget } from './bakeRule'
 
 /**
@@ -128,7 +129,8 @@ export function BakedInterior({ intensity = 1.85 }: { intensity?: number }) {
         setAvailable(false)
       })
   }, [])
-  return available ? (
+  const streamReady = useStreamReady()
+  return available && streamReady ? (
     <Suspense fallback={null}>
       <BakedScene intensity={intensity} />
     </Suspense>
