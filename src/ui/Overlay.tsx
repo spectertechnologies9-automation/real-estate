@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { fmtFt, fmtM, polygonArea, footprint, roomById, roomSize, rooms } from '../data/floorplan'
 import { tour } from '../state'
+import { kfProgress } from '../three/cameraPath'
 
 const est = polygonArea(footprint)
 
@@ -10,6 +11,7 @@ export function Overlay() {
   const heroRef = useRef<HTMLDivElement>(null)
   const barRef = useRef<HTMLDivElement>(null)
   const cueRef = useRef<HTMLDivElement>(null)
+  const waitRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let raf = 0
@@ -29,6 +31,11 @@ export function Overlay() {
       }
       if (cueRef.current) cueRef.current.style.opacity = String(Math.max(0, 1 - p / 0.006))
       if (barRef.current) barRef.current.style.transform = `scaleY(${p})`
+      if (waitRef.current) {
+        const waiting = !tour.interiorReady && tour.target > kfProgress[3]
+        waitRef.current.style.opacity = waiting ? '1' : '0'
+        if (waiting) waitRef.current.textContent = `Preparing interior · ${Math.round(tour.loadProgress)}%`
+      }
       raf = requestAnimationFrame(loop)
     }
     loop()
@@ -72,6 +79,13 @@ export function Overlay() {
       </div>
 
       <RoomCard id={room} />
+
+      {/* shown only if the visitor reaches the front door before the interior has streamed in */}
+      <div
+        ref={waitRef}
+        className="absolute bottom-8 left-1/2 -translate-x-1/2 rounded-full bg-black/35 px-5 py-2 text-[11px] uppercase tracking-[0.25em] text-white/85 backdrop-blur-md transition-opacity duration-500"
+        style={{ opacity: 0 }}
+      />
     </div>
   )
 }

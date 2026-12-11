@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree, useLoader } from '@react-three/fiber'
 import { PngHdrLoader } from './assetLoaders'
-import { Environment } from '@react-three/drei'
+import { Environment, useProgress } from '@react-three/drei'
 import { EffectComposer, N8AO, Bloom, ToneMapping, Vignette, SMAA } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import { Apartment } from './Apartment'
 import { Building } from './Building'
-import { Furniture } from './Furniture'
+import { Furniture, Details } from './Furniture'
 import { BakedInterior } from './BakedInterior'
 import { exposureEffect } from './ExposureEffect'
 import { sample, kfProgress } from './cameraPath'
@@ -32,15 +32,17 @@ function CameraRig() {
     const dt = THREE.MathUtils.clamp(rawDt, 0, 1 / 20)
     const prevDoor = tour.doorOpen
     // critically-damped follow of the scroll target: fast scrolls glide instead of jump
-    tour.current = THREE.MathUtils.damp(tour.current, tour.target, 6, dt)
-    if (Math.abs(tour.current - tour.target) < 2e-5) tour.current = tour.target
+    // the camera waits on the gallery until the interior has streamed in
+    const goal = tour.interiorReady ? tour.target : Math.min(tour.target, kfProgress[4])
+    tour.current = THREE.MathUtils.damp(tour.current, goal, 4.2, dt)
+    if (Math.abs(tour.current - goal) < 2e-5) tour.current = goal
     const { hfov, room } = sample(tour.current, pos, look)
     tour.room = room
 
     // second-order smoothing on the look target removes residual rotational jerk
     if (!Number.isFinite(tour.current)) tour.current = tour.target
     if (!smoothLook.current || !(smoothLook.current.distanceTo(look) <= 3)) smoothLook.current = look.clone()
-    smoothLook.current.lerp(look, 1 - Math.exp(-16 * dt))
+    smoothLook.current.lerp(look, 1 - Math.exp(-12 * dt))
     if (import.meta.env.DEV) Object.assign(window, { __cam: camera, __look: smoothLook.current, __scene: state.scene, __gl: state.gl })
 
     camera.position.copy(pos)
@@ -74,9 +76,40 @@ function CameraRig() {
     if (tour.doorOpen !== prevDoor) state.gl.shadowMap.needsUpdate = true
 
     // keep rendering only while something is still moving (frameloop="demand")
-    const settling = tour.current !== tour.target || smoothLook.current.distanceToSquared(look) > 1e-8
+    const settling = tour.current !== goal || smoothLook.current.distanceToSquared(look) > 1e-8
     if (settling) state.invalidate()
   })
+  return null
+}
+
+/**
+ * When every streamed interior asset has arrived (models, bake), compile all
+ * materials and upload all textures in one go, then open the front door.
+ */
+function InteriorWarmup() {
+  const { gl, scene, camera, invalidate } = useThree()
+  const { active, progress } = useProgress()
+  const done = useRef(false)
+  useEffect(() => {
+    tour.loadProgress = progress
+  }, [progress])
+  useEffect(() => {
+    const id = setInterval(() => {
+      if (done.current || active || progress < 100) return
+      if (tour.bake === 'unknown' || tour.bake === 'loading') return
+      done.current = true
+      gl.compile(scene, camera)
+      scene.traverse((o) => {
+        const mat = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined
+        if (!mat) return
+        for (const m of Array.isArray(mat) ? mat : [mat])
+          for (const v of Object.values(m)) if ((v as THREE.Texture)?.isTexture) gl.initTexture(v as THREE.Texture)
+      })
+      tour.interiorReady = true
+      invalidate()
+    }, 250)
+    return () => clearInterval(id)
+  }, [active, progress, gl, scene, camera, invalidate])
   return null
 }
 
@@ -132,7 +165,9 @@ export function Scene({ tier }: { tier: Tier }) {
       <Building />
       <Apartment />
       <Furniture />
+      <Details />
       <BakedInterior />
+      <InteriorWarmup />
       <CameraRig />
 
       {tier !== 'low' ? (

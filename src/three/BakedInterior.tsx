@@ -1,7 +1,8 @@
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import { useLoader, useThree, invalidate } from '@react-three/fiber'
-import { GlbJsonLoader, PngHdrLoader } from './assetLoaders'
+import { useGLTF } from '@react-three/drei'
+import { PngHdrLoader } from './assetLoaders'
 import { getMaterials, type Materials } from './materials'
 import { tour } from '../state'
 import { isBakeTarget } from './bakeRule'
@@ -49,7 +50,7 @@ function bakedVariant(src: THREE.Material, lightMap: THREE.Texture, intensity: n
 function BakedScene({ intensity }: { intensity: number }) {
   const M = getMaterials()
   const { scene: live } = useThree()
-  const gltf = useLoader(GlbJsonLoader, `${BASE}interior_baked.glb.json`)
+  const gltf = useGLTF(`${BASE}interior_baked.glb`, false, true)
   const lightMap = useLoader(PngHdrLoader, `${BASE}lightmap.png`)
 
   const baked = useMemo(() => {

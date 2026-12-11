@@ -125,6 +125,15 @@ function buildWall(w: Wall, y0: number, b: Bucket, doors: DoorDesc[], shellOnly:
         sign = vz * (I[0] - hinge[0]) + -vx * (I[1] - hinge[1]) > 0 ? 1 : -1
       }
       doors.push({ id: o.id, hinge, base, width: Math.hypot(vx, vz) - 0.02, sign })
+      // painted architrave (door trim) on each room-facing side of the opening
+      const sides = w.ext ? [-outSign] : [1, -1]
+      const cw = 0.065
+      for (const sg of sides) {
+        const off = sg * (t / 2 + 0.008)
+        piece('lacquer', s0 - cw, s0, 0, head + cw, 0.016, off)
+        piece('lacquer', s1, s1 + cw, 0, head + cw, 0.016, off)
+        piece('lacquer', s0 - cw, s1 + cw, head, head + cw, 0.016, off)
+      }
     } else if (o.kind === 'door' && shellOnly) {
       piece('facadeDark', s0, s1, 0, head, t * 0.5)
     }

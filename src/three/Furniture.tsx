@@ -1,8 +1,7 @@
-import { useMemo } from 'react'
+import { Suspense, useMemo } from 'react'
 import type { ReactNode } from 'react'
 import * as THREE from 'three'
-import { useLoader } from '@react-three/fiber'
-import { GlbJsonLoader } from './assetLoaders'
+import { useGLTF } from '@react-three/drei'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { FLOOR_Y, P } from '../data/floorplan'
 import { boxProjectUV, getMaterials, type Materials } from './materials'
@@ -51,8 +50,20 @@ function Sph({ at, y, r, m, sx = 1, sy = 1, sz = 1 }: { at: [number, number]; y:
 }
 
 /** Photo-scanned Poly Haven model (CC0), real-world scale, origin at its base */
-export function Model({ id, at, y = 0, rot = 0, scale = 1, world }: { id: string; at?: [number, number]; y?: number; rot?: number; scale?: number; world?: [number, number, number] }) {
-  const { scene } = useLoader(GlbJsonLoader, `assets/models/${id}.glb.json`)
+type ModelProps = { id: string; at?: [number, number]; y?: number; rot?: number; scale?: number; world?: [number, number, number] }
+
+/** each scanned model streams in on its own, never blocking the first view */
+export function Model(props: ModelProps) {
+  return (
+    <Suspense fallback={null}>
+      <ModelInner {...props} />
+    </Suspense>
+  )
+}
+
+function ModelInner({ id, at, y = 0, rot = 0, scale = 1, world }: ModelProps) {
+  // meshopt-compressed GLB (decoder is bundled, no CDN); Draco disabled
+  const { scene } = useGLTF(`assets/models/${id}.glb`, false, true)
   const obj = useMemo(() => {
     const c = scene.clone(true)
     c.traverse((o) => {
@@ -201,7 +212,6 @@ export function Furniture() {
       <Blk r={[245, 331, 290, 392]} y={0.85} h={0.04} m="marble" />
       <Sph at={[266, 361]} y={0.9} r={0.2} m="porcelain" sy={0.3} sz={1.2} />
       <Cyl at={[250, 361]} y={0.89} h={0.22} r={0.012} m="brushed" seg={10} />
-      <Blk r={[244, 336, 246, 386]} y={1.1} h={0.85} m="brushed" />
       <Model id="potted_plant_04" at={[262, 385]} y={0.89} />
       {/* bathtub */}
       <Blk r={[246, 414, 290, 420]} h={0.56} m="porcelain" />
@@ -217,7 +227,143 @@ export function Furniture() {
   )
 }
 
-for (const id of [
-  'sofa_02', 'modern_arm_chair_01', 'modern_coffee_table_01', 'side_table_01', 'dining_table', 'dining_chair_02',
-  'bar_chair_round_01', 'potted_plant_01', 'potted_plant_02', 'potted_plant_04', 'ceramic_vase_01', 'shrub_02',
-]) useLoader.preload(GlbJsonLoader, `assets/models/${id}.glb.json`)
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Lived-in details: what makes it read as a real apartment rather than a model
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** sheer curtain panel: a plane with soft vertical folds, hung 2.62 m → floor */
+function Curtain({ a, b, at, axis }: { a: number; b: number; at: number; axis: 'x' | 'y' }) {
+  const M = getMaterials()
+  const geo = useMemo(() => {
+    const [p0x, p0z] = axis === 'y' ? P(a, at) : P(at, a)
+    const [p1x, p1z] = axis === 'y' ? P(b, at) : P(at, b)
+    const w = Math.hypot(p1x - p0x, p1z - p0z)
+    const g = new THREE.PlaneGeometry(w, 2.6, 40, 1)
+    const pos = g.getAttribute('position')
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i)
+      pos.setZ(i, Math.sin(((x + w / 2) / w) * Math.PI * 2 * 3.5) * 0.035)
+    }
+    g.computeVertexNormals()
+    if (axis === 'x') g.rotateY(Math.PI / 2)
+    g.translate((p0x + p1x) / 2, FLOOR_Y + 0.02 + 1.3, (p0z + p1z) / 2)
+    return g
+  }, [a, b, at, axis])
+  return <mesh name="live__curtain" geometry={geo} material={M.sheer} castShadow receiveShadow />
+}
+
+/** soft abstract print, generated so no image download is needed */
+function artTexture(seed: number, palette: string[]) {
+  const c = document.createElement('canvas')
+  c.width = 512
+  c.height = 640
+  const g = c.getContext('2d')!
+  let s = seed
+  const r = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646
+  g.fillStyle = palette[0]
+  g.fillRect(0, 0, 512, 640)
+  for (let i = 0; i < 5; i++) {
+    const x = 60 + r() * 392
+    const y = 80 + r() * 480
+    const rad = 90 + r() * 170
+    const grd = g.createRadialGradient(x, y, 0, x, y, rad)
+    grd.addColorStop(0, palette[1 + (i % (palette.length - 1))] + 'cc')
+    grd.addColorStop(1, palette[1 + (i % (palette.length - 1))] + '00')
+    g.fillStyle = grd
+    g.fillRect(0, 0, 512, 640)
+  }
+  g.strokeStyle = 'rgba(40,36,32,0.55)'
+  g.lineWidth = 3
+  g.beginPath()
+  g.arc(160 + r() * 200, 220 + r() * 200, 70 + r() * 60, r() * 3, 3 + r() * 3)
+  g.stroke()
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.anisotropy = 8
+  return t
+}
+
+/** framed print on a wall. `face`: direction the picture faces, in plan terms */
+function Art({ at, along, z, w, h, face, seed, palette }: { at: [number, number]; along: 'x' | 'y'; z: number; w: number; h: number; face: 1 | -1; seed: number; palette: string[] }) {
+  const M = getMaterials()
+  const tex = useMemo(() => artTexture(seed, palette), [seed, palette])
+  const [x, zz] = P(...at)
+  const rotY = along === 'x' ? (face > 0 ? 0 : Math.PI) : face > 0 ? Math.PI / 2 : -Math.PI / 2
+  return (
+    <group position={[x, FLOOR_Y + z, zz]} rotation={[0, rotY, 0]}>
+      <mesh name="live__frame" position={[0, 0, 0.012]} material={M.walnut} castShadow>
+        <boxGeometry args={[w + 0.06, h + 0.06, 0.024]} />
+      </mesh>
+      <mesh name="live__art" position={[0, 0, 0.0255]}>
+        <planeGeometry args={[w, h]} />
+        <meshStandardMaterial map={tex} roughness={0.85} />
+      </mesh>
+    </group>
+  )
+}
+
+function Downlight({ at }: { at: [number, number] }) {
+  return <Cyl at={at} y={2.688} h={0.01} r={0.045} m="warmGlow" seg={24} />
+}
+
+const PALETTES = [
+  ['#e9e3d8', '#b9a68c', '#7e8f86', '#d8b89a'],
+  ['#ece8e1', '#9aa7b0', '#c9b79c', '#6f7f8a'],
+  ['#efe9df', '#c49a7a', '#8c9a7e', '#e3d2bb'],
+]
+
+export function Details() {
+  return (
+    <group>
+      {/* sheer curtains drawn to the sides of the windows (bedroom two has none: bed and desk flank its window) */}
+      <Curtain a={56} b={70} at={33} axis="x" />
+      <Curtain a={113} b={126} at={33} axis="x" />
+      <Curtain a={183} b={196} at={33} axis="x" />
+      <Curtain a={244} b={254} at={33} axis="x" />
+      <Curtain a={182} b={197} at={488} axis="y" />
+      <Curtain a={630} b={645} at={488} axis="y" />
+      <Curtain a={702} b={717} at={488} axis="y" />
+      {/* curtain rails */}
+      <Blk r={[32, 54, 33.2, 256]} y={2.62} h={0.02} m="metalBlack" />
+      <Blk r={[104, 487.4, 199, 488.6]} y={2.62} h={0.02} m="metalBlack" />
+      <Blk r={[628, 487.4, 719, 488.6]} y={2.62} h={0.02} m="metalBlack" />
+
+      {/* framed prints */}
+      <Art at={[26.6, 155]} along="y" z={1.62} w={0.9} h={0.6} face={1} seed={11} palette={PALETTES[0]} />
+      <Art at={[312, 235.5]} along="x" z={1.5} w={0.55} h={0.75} face={1} seed={23} palette={PALETTES[1]} />
+      <Art at={[614, 493.6]} along="x" z={1.55} w={0.5} h={0.66} face={-1} seed={37} palette={PALETTES[2]} />
+      <Art at={[398.6, 445]} along="y" z={1.5} w={0.45} h={0.6} face={1} seed={53} palette={PALETTES[1]} />
+      <Art at={[330, 63.6]} along="x" z={1.55} w={0.5} h={0.4} face={1} seed={71} palette={PALETTES[0]} />
+
+      {/* kitchen: tiled splashback, oven, extractor hood, everyday objects */}
+      <Blk r={[485, 63.9, 582, 64.5]} y={0.9} h={0.55} m="tile" />
+      <Blk r={[628, 63.9, 695, 64.5]} y={0.9} h={0.55} m="tile" />
+      <Blk r={[582, 63.9, 628, 64.5]} y={0.9} h={0.13} m="tile" />
+      <Blk r={[515, 127, 516, 158]} y={0.12} h={0.62} m="screen" />
+      <Blk r={[516, 130, 517.4, 155]} y={0.68} h={0.022} m="brushed" />
+      <Blk r={[486, 124, 506, 161]} y={1.55} h={0.08} m="brushed" />
+      <Blk r={[487.5, 137, 496.5, 148]} y={1.63} h={1.07} m="brushed" />
+      <Blk r={[640, 70, 668, 86]} y={0.9} h={0.02} m="walnut" round={0.004} />
+      <Cyl at={[548, 74]} y={0.9} h={0.2} r={0.08} rt={0.07} m="brushed" />
+      <Cyl at={[612, 172]} y={0.92} h={0.08} r={0.13} rt={0.15} m="ceramic" />
+
+      {/* bathroom: mirror, shower screen, towel */}
+      <Blk r={[247, 338, 247.7, 384]} y={1.1} h={0.85} m="mirror" />
+      <Blk r={[289, 414, 289.6, 452]} y={0.56} h={1.45} m="glass" />
+      <Blk r={[331.6, 342, 332.2, 366]} y={1.25} h={0.025} m="brushed" />
+      <Blk r={[330.6, 343, 332.6, 365]} y={0.84} h={0.42} m="fabricLight" round={0.01} />
+
+      {/* ceiling downlights */}
+      {[[430, 380], [430, 460], [360, 282], [290, 282], [620, 300], [700, 420], [540, 120], [660, 120],
+        [120, 150], [380, 130], [120, 360], [300, 400], [830, 70], [830, 190]].map(([x, y]) => (
+        <Downlight key={`${x}-${y}`} at={[x, y]} />
+      ))}
+
+      {/* light switches beside the doors */}
+      <Blk r={[392, 234.5, 397, 235.2]} y={1.08} h={0.08} m="lacquer" />
+      <Blk r={[338, 326.8, 343, 327.5]} y={1.08} h={0.08} m="lacquer" />
+      <Blk r={[458, 493.5, 463, 494.2]} y={1.08} h={0.08} m="lacquer" />
+    </group>
+  )
+}

@@ -46,8 +46,8 @@ URL switches (dev and prod):
    ```
 
    Use `1024 128` for a ~1 minute preview bake.
-4. Pack for web hosting: `node tools/pack_assets.mjs` — turns `.glb` into `.glb.json` (base64) and `.hdr`
-   into sqrt-encoded `.png`, because static hosts such as claude.ai artifacts only serve common web types.
+4. Pack for web hosting: `node tools/pack_assets.mjs` — encodes `.hdr` as sqrt-encoded `.png` (much smaller).
+   Add `--artifact` to also wrap `.glb` as base64 `.glb.json` for hosts that refuse `.glb` (claude.ai artifacts).
 5. Reload the site. Brightness of the bake is `intensity` on `<BakedInterior />` (`src/three/Scene.tsx`).
 
 ## Publishing
@@ -59,6 +59,13 @@ What gets baked is decided by `src/three/bakeRule.ts` (meshes tagged `bake__` an
 
 Unwrap: Smart UV Project on the welded mesh (seams only at real corners). `$env:BAKE_UV='lightmap'` switches to
 Lightmap Pack (fuller atlas, but visible diagonal seams on large faces).
+
+## Asset pipeline
+
+- Textures: `node tools/prep_textures.mjs` — WebP, colour 1024 px, normal/roughness 512 px (≈2.5 MB total).
+- Models: `gltf-transform optimize … --compress meshopt --texture-compress webp` (≈4.5 MB total).
+- Loading: the page reveals once the sky and textures are in; models and the light bake stream in while the
+  visitor is on the opening screen, and the camera waits at the front door until they are ready.
 
 ## Performance notes
 

@@ -15,6 +15,12 @@ export const tour = {
   finished: false,
   /** light bake status: unknown until checked, then none | loading | ready */
   bake: 'unknown' as 'unknown' | 'none' | 'loading' | 'ready',
+  /** exterior materials downloaded (gates the loading screen) */
+  texturesReady: false,
+  /** interior models + bake downloaded, compiled and uploaded (gates walking through the door) */
+  interiorReady: false,
+  /** 0..100 download progress of the streamed interior */
+  loadProgress: 0,
 }
 
 export type Tier = 'high' | 'medium' | 'low'

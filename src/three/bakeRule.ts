@@ -17,6 +17,8 @@ const LIVE_KEYS = new Set(['facade', 'slabEdge', 'facadeDark'])
 export function isBakeTarget(mesh: THREE.Mesh) {
   if (!mesh.name.startsWith('bake__')) return false
   if (LIVE_KEYS.has(mesh.name.split('__')[1])) return false
+  // transparent pieces (glass) are never exported to the bake, so never hide them
+  if ((mesh.material as THREE.Material).transparent) return false
   box.setFromObject(mesh)
   box.getSize(size)
   return Math.max(size.x, size.y, size.z) >= BAKE_MIN_SIZE

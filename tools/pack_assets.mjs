@@ -30,8 +30,11 @@ function encodeHdr(file, range) {
   fs.unlinkSync(file)
 }
 
-for (const dir of ['models', 'bake']) {
-  for (const f of fs.readdirSync(path.join(pub, dir))) if (f.endsWith('.glb')) packGlb(path.join(pub, dir, f))
+// GLB → base64 JSON only for hosts that refuse .glb (claude.ai artifacts): node tools/pack_assets.mjs --artifact
+if (process.argv.includes('--artifact')) {
+  for (const dir of ['models', 'bake']) {
+    for (const f of fs.readdirSync(path.join(pub, dir))) if (f.endsWith('.glb')) packGlb(path.join(pub, dir, f))
+  }
 }
 const ranges = { 'hdri/sky_2k.hdr': 8, 'bake/lightmap.hdr': 6 }
 for (const [rel, range] of Object.entries(ranges)) {

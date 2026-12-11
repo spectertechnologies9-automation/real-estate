@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { invalidate } from '@react-three/fiber'
+import { tour } from '../state'
 
 /**
  * Photo-scanned PBR materials (Poly Haven, CC0). Textures are 1k web copies made
@@ -7,14 +8,20 @@ import { invalidate } from '@react-three/fiber'
  * every surface in the scene carries metre-based UVs (see boxProjectUV).
  */
 
-const loader = new THREE.TextureLoader()
+/** textures load through their own manager so the loading screen can wait for
+ * them without also waiting for the streamed interior models */
+export const textureManager = new THREE.LoadingManager(() => {
+  tour.texturesReady = true
+  invalidate()
+})
+const loader = new THREE.TextureLoader(textureManager)
 const cache = new Map<string, THREE.Texture>()
 
 function tex(id: string, kind: 'diff' | 'nor' | 'rough', sizeM: number) {
   const key = `${id}/${kind}`
   let t = cache.get(key)
   if (!t) {
-    t = loader.load(`assets/tex/${id}/${kind}.jpg`, () => invalidate())
+    t = loader.load(`assets/tex/${id}/${kind}.webp`, () => invalidate())
     t.wrapS = t.wrapT = THREE.RepeatWrapping
     t.repeat.set(1 / sizeM, 1 / sizeM)
     t.anisotropy = 8
@@ -157,7 +164,7 @@ function build() {
 
     // metals, glass, ceramics
     metalBlack: std({ color: '#1d1d1d', roughness: 0.35, metalness: 0.9 }),
-    brushed: std({ color: '#d2cfc8', roughness: 0.38, metalness: 0.9, envMapIntensity: 0.55 }),
+    brushed: std({ color: '#d8d3ca', roughness: 0.42, metalness: 0.85, envMapIntensity: 0.3 }),
     porcelain: phys({ color: '#fbfbf9', roughness: 0.08, clearcoat: 1 }),
     frame: std({ color: '#2b2a28', roughness: 0.4, metalness: 0.6 }),
     glass: phys({
@@ -174,6 +181,8 @@ function build() {
     interiorVoid: std({ color: '#1b1a18', roughness: 1 }),
     warmGlow: std({ color: '#fff3dc', emissive: '#ffdcaa', emissiveIntensity: 1.2 }),
     screen: phys({ color: '#0b0b0c', roughness: 0.1, clearcoat: 1 }),
+    mirror: std({ color: '#c3c1bc', roughness: 0.2, metalness: 1, envMapIntensity: 0.12 }),
+    sheer: std({ color: '#f4ecdf', roughness: 1, side: THREE.DoubleSide, envMapIntensity: 0.45 }),
     ceramic: std({ color: '#d2c3b0', roughness: 0.55 }),
 
     // site

@@ -2,8 +2,8 @@
   "size": 2048,
   "samples": 256,
   "denoised": true,
-  "faces": 9878,
-  "seconds": 272.4,
+  "faces": 10382,
+  "seconds": 278.9,
   "sun_energy": 5.0,
   "sky_strength": 0.65,
   "ceiling_lights": 10

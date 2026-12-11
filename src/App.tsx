@@ -1,6 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, advance, invalidate } from '@react-three/fiber'
-import { useProgress } from '@react-three/drei'
 import { AdaptiveResolution } from './three/AdaptiveResolution'
 import * as THREE from 'three'
 import Lenis from 'lenis'
@@ -10,6 +9,7 @@ import { Scene } from './three/Scene'
 import { Overlay } from './ui/Overlay'
 import { Specs } from './ui/Specs'
 import { detectTier, tour } from './state'
+import { textureManager } from './three/materials'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -39,8 +39,8 @@ function ReadySignal({ assetsDone, onReady }: { assetsDone: boolean; onReady: ()
   const warmed = useRef(false)
   const n = useRef(0)
   useFrame((state) => {
-    // wait for downloads AND for the light bake (if one is published) to be ready
-    if (!assetsDone || tour.bake === 'unknown' || tour.bake === 'loading') {
+    // reveal as soon as the sky (Suspense) and the materials are in; the interior streams afterwards
+    if (!assetsDone) {
       invalidate()
       return
     }
@@ -66,14 +66,22 @@ export default function App() {
   const tier = useMemo(detectTier, [])
   const maxDpr = Math.min(window.devicePixelRatio, tier === 'high' ? 1.5 : tier === 'medium' ? 1.1 : 0.85)
   const [framesReady, setFramesReady] = useState(false)
-  const { active, progress } = useProgress()
-  const ready = framesReady && !active
+  const [texturesReady, setTexturesReady] = useState(false)
+  useEffect(() => {
+    const id = setInterval(() => tour.texturesReady && setTexturesReady(true), 100)
+    return () => clearInterval(id)
+  }, [])
+  const [progress, setProgress] = useState(0)
+  useEffect(() => {
+    textureManager.onProgress = (_url, loaded, total) => setProgress((loaded / Math.max(total, 1)) * 100)
+  }, [])
+  const ready = framesReady
   const [paused, setPaused] = useState(false)
 
   useEffect(() => {
     window.history.scrollRestoration = 'manual'
     window.scrollTo(0, 0)
-    const lenis = new Lenis({ lerp: 0.14, wheelMultiplier: 1, touchMultiplier: 1.5, smoothWheel: true })
+    const lenis = new Lenis({ lerp: 0.1, wheelMultiplier: 0.85, touchMultiplier: 1.3, smoothWheel: true })
     lenis.on('scroll', ScrollTrigger.update)
     const tick = (time: number) => lenis.raf(time * 1000)
     gsap.ticker.add(tick)
@@ -122,13 +130,13 @@ export default function App() {
           {!(import.meta.env.DEV && location.search.includes('shot')) && <AdaptiveResolution max={maxDpr} />}
           <Suspense fallback={null}>
             <Scene tier={tier} />
-            <ReadySignal assetsDone={!active && progress >= 100} onReady={() => setFramesReady(true)} />
+            <ReadySignal assetsDone={texturesReady} onReady={() => setFramesReady(true)} />
           </Suspense>
         </Canvas>
       </div>
 
       <Overlay />
-      <section id="tour" aria-label="Scroll-controlled tour" style={{ height: '1500vh' }} />
+      <section id="tour" aria-label="Scroll-controlled tour" style={{ height: '2200vh' }} />
       <Specs />
 
       <div

@@ -141,7 +141,7 @@ function Context() {
   const M = getMaterials()
   const blocks: [number, number, number, number, number][] = [
     // x, z, width, depth, height  (metres)
-    [-34, 6, 14, 12, 15], [-32, -22, 16, 12, 21], // east side left open: winter-garden views
+    [-64, 8, 14, 12, 15], [-60, -26, 16, 12, 21], // west blocks set back, east side open: window views
     [8, -44, 22, 12, 18], [-10, 58, 18, 12, 12], [30, 60, 16, 12, 15], [-52, 44, 14, 14, 9],
     [76, 44, 16, 14, 18], [-70, -36, 18, 16, 27], [34, -60, 14, 14, 30], [-40, -60, 20, 12, 12],
   ]
