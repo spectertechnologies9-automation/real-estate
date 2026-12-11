@@ -1,5 +1,7 @@
 # Residence — scroll-driven 3D tour
 
+**Live:** https://spectertechnologies9-automation.github.io/real-estate/
+
 A real-time 3D walkthrough driven by the scroll wheel: street → gallery → front door → every room → specifications.
 Vite + React + React Three Fiber + GSAP ScrollTrigger + Lenis. Lighting is baked in Blender Cycles.
 
@@ -51,7 +53,7 @@ URL switches (dev and prod):
 ## Publishing
 
 `npm run build` → upload everything in `dist/` (all paths are relative, so any static host or sub-folder works).
-The current build is published as a private claude.ai artifact.
+Every push to `main` deploys to GitHub Pages via `.github/workflows/deploy.yml`.
 
 What gets baked is decided by `src/three/bakeRule.ts` (meshes tagged `bake__` and ≥ 0.6 m); smaller pieces stay live-lit.
 
