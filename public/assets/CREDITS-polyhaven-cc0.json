@@ -1,0 +1,249 @@
+{
+  "source": "Poly Haven",
+  "license": "CC0 1.0",
+  "assets": [
+    {
+      "id": "kloofendal_48d_partly_cloudy_puresky",
+      "type": "hdri",
+      "url": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky"
+    },
+    {
+      "id": "laminate_floor_02",
+      "type": "texture",
+      "dimensions_mm": [
+        1699.9999284744263,
+        1700.0000476837158
+      ],
+      "url": "https://polyhaven.com/a/laminate_floor_02"
+    },
+    {
+      "id": "painted_plaster_wall",
+      "type": "texture",
+      "dimensions_mm": [
+        2000,
+        2000
+      ],
+      "url": "https://polyhaven.com/a/painted_plaster_wall"
+    },
+    {
+      "id": "marble_01",
+      "type": "texture",
+      "dimensions_mm": [
+        1500,
+        1500
+      ],
+      "url": "https://polyhaven.com/a/marble_01"
+    },
+    {
+      "id": "marble_tiles",
+      "type": "texture",
+      "dimensions_mm": [
+        2000,
+        2000
+      ],
+      "url": "https://polyhaven.com/a/marble_tiles"
+    },
+    {
+      "id": "terrazzo_tiles",
+      "type": "texture",
+      "dimensions_mm": [
+        2000,
+        2000
+      ],
+      "url": "https://polyhaven.com/a/terrazzo_tiles"
+    },
+    {
+      "id": "concrete_tile_facade",
+      "type": "texture",
+      "dimensions_mm": [
+        2089.9999141693115,
+        2089.9999141693115
+      ],
+      "url": "https://polyhaven.com/a/concrete_tile_facade"
+    },
+    {
+      "id": "walnut_veneer",
+      "type": "texture",
+      "dimensions_mm": [
+        1799.9999523162842,
+        1799.9999523162842
+      ],
+      "url": "https://polyhaven.com/a/walnut_veneer"
+    },
+    {
+      "id": "rough_linen",
+      "type": "texture",
+      "dimensions_mm": [
+        270.7081392676629,
+        271.29998803138733
+      ],
+      "url": "https://polyhaven.com/a/rough_linen"
+    },
+    {
+      "id": "fabric_leather_02",
+      "type": "texture",
+      "dimensions_mm": [
+        500,
+        499.9999403953552
+      ],
+      "url": "https://polyhaven.com/a/fabric_leather_02"
+    },
+    {
+      "id": "leafy_grass",
+      "type": "texture",
+      "dimensions_mm": [
+        2000,
+        2000
+      ],
+      "url": "https://polyhaven.com/a/leafy_grass"
+    },
+    {
+      "id": "asphalt_02",
+      "type": "texture",
+      "dimensions_mm": [
+        3000.000238418579,
+        3000
+      ],
+      "url": "https://polyhaven.com/a/asphalt_02"
+    },
+    {
+      "id": "rectangular_paving",
+      "type": "texture",
+      "dimensions_mm": [
+        2000,
+        2000
+      ],
+      "url": "https://polyhaven.com/a/rectangular_paving"
+    },
+    {
+      "id": "sofa_02",
+      "type": "model",
+      "dimensions_mm": [
+        1807.1673512458801,
+        817.7513778209686,
+        709.4888985157013
+      ],
+      "url": "https://polyhaven.com/a/sofa_02"
+    },
+    {
+      "id": "modern_arm_chair_01",
+      "type": "model",
+      "dimensions_mm": [
+        820.3444182872772,
+        986.5616858005524,
+        1022.8520567470696
+      ],
+      "url": "https://polyhaven.com/a/modern_arm_chair_01"
+    },
+    {
+      "id": "modern_coffee_table_01",
+      "type": "model",
+      "dimensions_mm": [
+        1201.8300294876099,
+        600.0000834465027,
+        389.99998569488525
+      ],
+      "url": "https://polyhaven.com/a/modern_coffee_table_01"
+    },
+    {
+      "id": "side_table_01",
+      "type": "model",
+      "dimensions_mm": [
+        550.0000715255737,
+        450.00001788139343,
+        550.6622816901654
+      ],
+      "url": "https://polyhaven.com/a/side_table_01"
+    },
+    {
+      "id": "dining_table",
+      "type": "model",
+      "dimensions_mm": [
+        2255.895972251892,
+        1390.2360200881958,
+        876.989221200347
+      ],
+      "url": "https://polyhaven.com/a/dining_table"
+    },
+    {
+      "id": "dining_chair_02",
+      "type": "model",
+      "dimensions_mm": [
+        433.5707724094391,
+        576.4201134443283,
+        973.3776897192001
+      ],
+      "url": "https://polyhaven.com/a/dining_chair_02"
+    },
+    {
+      "id": "bar_chair_round_01",
+      "type": "model",
+      "dimensions_mm": [
+        483.1501990556717,
+        485.99570989608765,
+        750.5484623070515
+      ],
+      "url": "https://polyhaven.com/a/bar_chair_round_01"
+    },
+    {
+      "id": "potted_plant_01",
+      "type": "model",
+      "dimensions_mm": [
+        588.9185070991516,
+        636.6117596626282,
+        1350.7787585258484
+      ],
+      "url": "https://polyhaven.com/a/potted_plant_01"
+    },
+    {
+      "id": "potted_plant_02",
+      "type": "model",
+      "dimensions_mm": [
+        701.1570334434509,
+        657.3865860700607,
+        841.1787391305552
+      ],
+      "url": "https://polyhaven.com/a/potted_plant_02"
+    },
+    {
+      "id": "potted_plant_04",
+      "type": "model",
+      "dimensions_mm": [
+        170.27407884597778,
+        185.9453096985817,
+        267.5964875961654
+      ],
+      "url": "https://polyhaven.com/a/potted_plant_04"
+    },
+    {
+      "id": "ceramic_vase_01",
+      "type": "model",
+      "dimensions_mm": [
+        204.87193763256073,
+        206.37669414281845,
+        401.379804010503
+      ],
+      "url": "https://polyhaven.com/a/ceramic_vase_01"
+    },
+    {
+      "id": "throw_pillows_01",
+      "type": "model",
+      "dimensions_mm": [
+        1021.5678811073303,
+        627.4925470352173,
+        450.1592831220478
+      ],
+      "url": "https://polyhaven.com/a/throw_pillows_01"
+    },
+    {
+      "id": "shrub_02",
+      "type": "model",
+      "dimensions_mm": [
+        5340.904712677002,
+        2060.703456401825,
+        2070.5229938030243
+      ],
+      "url": "https://polyhaven.com/a/shrub_02"
+    }
+  ]
+}

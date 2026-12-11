@@ -1,0 +1,6 @@
+node_modules
+dist
+# full-resolution downloads, bake inputs and QA captures (large, regenerable)
+assets-src
+preview-shots
+*.log
